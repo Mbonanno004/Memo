@@ -5,6 +5,7 @@ import { act } from 'react'
 import { beforeAll, beforeEach, expect, test } from 'vitest'
 import { createTestDb, type TestDb } from '../../tests/db/pg.ts'
 import { pgBackend } from '../../tests/db/pgBackend.ts'
+import { openApp } from '../../tests/app.tsx'
 import { PASSWORD, testServices } from '../../tests/services.ts'
 import { App } from '../App.tsx'
 import { addPlace, editSettings } from '../data/actions.ts'
@@ -152,4 +153,12 @@ test('resets a forgotten password by email', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Save password' }))
   expect(await screen.findByText('Inbox')).toBeInTheDocument()
   expect(calls.newPassword).toEqual(['a long new one'])
+})
+
+test('signing out also warns about changes the server refused', async () => {
+  const { user } = await openApp('/settings', (db) =>
+    db.refused.add({ id: 'x', table: 'tasks', row_id: 't', patch: { title: 'Lab' }, base_rev: 0, at: '2027-01-20T00:00:00Z', reason: 'title_length' }),
+  )
+  await user.click(await screen.findByRole('button', { name: 'Sign out' }))
+  expect(await screen.findByText("1 change hasn't synced yet. Sign out and lose it?")).toBeInTheDocument()
 })

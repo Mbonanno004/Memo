@@ -244,3 +244,41 @@ test('once started, it sends changes by itself and stops when told', async () =>
   await new Promise((r) => setTimeout(r, 600))
   expect(await phone.db.ops.count()).toBe(1)
 })
+
+test('a change the server cannot read is set aside, and the rest go through', async () => {
+  const phone = newDevice()
+  await phone.sync.now()
+  const place_id = await inboxOf(phone.db)
+  await actions.addTask(phone.db, { title: 'Before', place_id })
+  const bad = await actions.addTask(phone.db, { title: 'Bad', place_id })
+  // Straight into the queue, past the cleaning that normally prevents this.
+  await phone.db.ops.toCollection().modify((op) => {
+    if (op.row_id === bad) op.patch = { ...op.patch, title: 'half \ud83e' }
+  })
+  await actions.addTask(phone.db, { title: 'After', place_id })
+  await phone.sync.now()
+  expect(phone.sync.status.get()).toEqual({ state: 'idle', waiting: 0, refused: 1 })
+  expect(await titles(phone.db)).toEqual(['After', 'Before'])
+})
+
+test('text the server cannot store is cleaned before it is saved', async () => {
+  const phone = newDevice()
+  await phone.sync.now()
+  await actions.addTask(phone.db, { title: 'Lab \ud83e\u0000!', place_id: await inboxOf(phone.db) })
+  await phone.sync.now()
+  expect(phone.sync.status.get()).toEqual({ state: 'idle', waiting: 0, refused: 0 })
+  expect(await titles(phone.db)).toEqual(['Lab \ufffd!'])
+})
+
+test('saving a form sends only what changed', async () => {
+  const phone = newDevice()
+  const mac = newDevice()
+  await phone.sync.now()
+  const id = await actions.addPlace(phone.db, { kind: 'list', name: 'Errands' })
+  await phone.sync.now()
+  await mac.sync.now()
+  await actions.editPlace(mac.db, id, { name: 'Errands', reminders: [{ type: 'before', minutes: 30 }] })
+  await actions.editPlace(phone.db, id, { name: 'Shopping', reminders: null })
+  for (const d of [mac, phone, mac]) await d.sync.now()
+  expect(await mac.db.places.get(id)).toMatchObject({ name: 'Shopping', reminders: [{ type: 'before', minutes: 30 }] })
+})

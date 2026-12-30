@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { addTask, addTasks } from '../data/actions.ts'
 import { useDb, usePlaces } from '../data/queries.ts'
 import { deviceTz, formatDue, todayIn } from '../domain/dates.ts'
-import { parseQuickAdd, splitLines, type QuickAdd as Parsed } from '../domain/quickAdd.ts'
+import { fitTitle, parseQuickAdd, splitLines, type QuickAdd as Parsed } from '../domain/quickAdd.ts'
 import { CloseIcon, PlusIcon } from '../shell/icons.tsx'
 import { isOpen } from '../shell/pins.ts'
 import { Sheet } from '../shell/Sheet.tsx'
@@ -69,28 +69,48 @@ export function AddButton({ label }: { label?: string }) {
   )
 }
 
+const LONGEST = 500
+
+interface Pasted {
+  whole: string
+  lines: (Parsed & { line: string })[]
+}
+
+const undated = (line: string): Parsed => ({ title: line.trim(), due_date: null, due_time: null, matched: null })
+
+function DateChip({ parsed, onRefuse }: { parsed: Parsed; onRefuse: () => void }) {
+  const due = formatDue({ ...parsed, due_tz: null }, todayIn(new Date(), deviceTz()))
+  return (
+    <button type="button" className="chip" aria-label={`${due}. Don't use this date`} onClick={onRefuse}>
+      {due}
+      <CloseIcon size={16} />
+    </button>
+  )
+}
+
 function QuickAdd({ start, onClose }: { start: Target; onClose: () => void }) {
   const db = useDb()
   const input = useRef<HTMLInputElement>(null)
   const [target, setTarget] = useState(start)
   const [text, setText] = useState('')
   const [refused, setRefused] = useState<string | null>(null)
-  const [lines, setLines] = useState<string[] | null>(null)
+  const [lines, setLines] = useState<Pasted | null>(null)
+  /** Pasted lines kept with the task being typed. */
+  const [notes, setNotes] = useState('')
   const [added, setAdded] = useState('')
 
   useEffect(() => input.current?.focus(), [])
 
   const read = (line: string): Parsed => {
     const parsed = parseQuickAdd(line, new Date())
-    return parsed.matched && parsed.matched === refused
-      ? { title: line.trim(), due_date: null, due_time: null, matched: null }
-      : parsed
+    return parsed.matched && parsed.matched === refused ? undated(line) : parsed
   }
   const parsed = read(text)
-  const toTask = ({ title, due_date, due_time }: Parsed) => ({ title: title.slice(0, 500), due_date, due_time, ...target })
+  const toTask = ({ title, due_date, due_time }: Parsed, rest = '') => ({ ...fitTitle(title, rest), due_date, due_time, ...target })
 
   const reset = (message: string) => {
     setText('')
+    setNotes('')
     setRefused(null)
     setLines(null)
     setAdded(message)
@@ -98,14 +118,21 @@ function QuickAdd({ start, onClose }: { start: Target; onClose: () => void }) {
   }
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    const task = toTask(read(text))
+    const task = toTask(read(text), notes)
     if (!task.title) return
     reset(`Added ${task.title}`)
     await addTask(db, task)
   }
-  const makeAll = async (all: string[]) => {
-    reset(`Added ${all.length} tasks`)
-    await addTasks(db, all.map((line) => toTask(parseQuickAdd(line, new Date()))))
+  const makeAll = async ({ lines }: Pasted) => {
+    reset(`Added ${lines.length} tasks`)
+    await addTasks(db, lines.map((line) => toTask(line)))
+  }
+  const keepAsOne = ({ whole }: Pasted) => {
+    const [first, ...rest] = whole.trim().split(/\r?\n/)
+    setText((before) => `${before} ${first}`.trim())
+    setNotes((before) => [before, rest.join('\n').trim()].filter(Boolean).join('\n'))
+    setLines(null)
+    input.current?.focus()
   }
 
   return (
@@ -117,45 +144,51 @@ function QuickAdd({ start, onClose }: { start: Target; onClose: () => void }) {
           placeholder="Read chapter 3 by Friday"
           autoComplete="off"
           enterKeyHint="done"
-          maxLength={600}
+          maxLength={LONGEST}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onPaste={(e) => {
-            const pasted = splitLines(e.clipboardData.getData('text'))
-            if (pasted.length < 2) return
+            const whole = e.clipboardData.getData('text')
+            const pasted = splitLines(whole)
+            const tooLong = text.length + whole.length > LONGEST
+            if (pasted.length < 2 && !tooLong) return
             e.preventDefault()
-            setLines(pasted)
+            if (pasted.length > 1) setLines({ whole, lines: pasted.map((line) => ({ ...parseQuickAdd(line, new Date()), line })) })
+            else {
+              const { title, notes: rest } = fitTitle(`${text} ${whole}`.trim(), notes)
+              setText(title)
+              setNotes(rest)
+            }
           }}
         />
         {parsed.matched && (
-          <button
-            type="button"
-            className="chip"
-            aria-label={`${formatDue({ ...parsed, due_tz: null }, todayIn(new Date(), deviceTz()))}. Don't use this date`}
-            onClick={() => {
+          <DateChip
+            parsed={parsed}
+            onRefuse={() => {
               setRefused(parsed.matched)
               input.current?.focus()
             }}
-          >
-            {formatDue({ ...parsed, due_tz: null }, todayIn(new Date(), deviceTz()))}
-            <CloseIcon size={16} />
-          </button>
+          />
         )}
+        {notes && <p className="added">The other lines go in its notes.</p>}
         {lines && (
           <div className="lines">
-            <p>You pasted {lines.length} lines.</p>
-            <button type="button" className="primary" onClick={() => void makeAll(lines)}>Make {lines.length} tasks</button>
-            <button
-              type="button"
-              className="quiet"
-              onClick={() => {
-                setText((before) => `${before} ${lines.join(' ')}`.trim())
-                setLines(null)
-                input.current?.focus()
-              }}
-            >
-              Keep as one
-            </button>
+            <p>You pasted {lines.lines.length} lines.</p>
+            <ul>
+              {lines.lines.map((line, i) => (
+                <li key={i}>
+                  <span>{line.title}</span>
+                  {line.matched && (
+                    <DateChip
+                      parsed={line}
+                      onRefuse={() => setLines({ ...lines, lines: lines.lines.with(i, { ...undated(line.line), line: line.line }) })}
+                    />
+                  )}
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="primary" onClick={() => void makeAll(lines)}>Make {lines.lines.length} tasks</button>
+            <button type="button" className="quiet" onClick={() => keepAsOne(lines)}>Keep as one</button>
           </div>
         )}
         <PlacePicker label="Goes in" value={target} onChange={setTarget} />

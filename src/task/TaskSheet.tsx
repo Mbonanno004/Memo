@@ -7,6 +7,7 @@ import type { Task } from '../domain/types.ts'
 import { usePush } from '../push/usePush.ts'
 import { ReminderPicker } from '../settings/ReminderPicker.tsx'
 import { CloseIcon } from '../shell/icons.tsx'
+import { useSyncStatus } from '../shell/SyncStatus.tsx'
 import { Sheet } from '../shell/Sheet.tsx'
 import { useToast } from '../shell/UndoToast.tsx'
 import { findLinks } from './links.ts'
@@ -18,16 +19,23 @@ import './task.css'
 export function TaskSheet({ task, onClose }: { task: Task | null; onClose: () => void }) {
   return (
     <Sheet title="Task" className="task-sheet" onClose={onClose}>
-      {task ? (
+      {task && !task.deleted_at ? (
         <TaskFields key={task.id} task={task} onClose={onClose} />
       ) : (
         <>
-          <p>This task was deleted.</p>
+          {task ? <p>This task was deleted.</p> : <NotHere />}
           <div className="actions"><button className="quiet" onClick={onClose}>Close</button></div>
         </>
       )}
     </Sheet>
   )
+}
+
+/** Such as a reminder tapped before this device has caught up. */
+function NotHere() {
+  const { state } = useSyncStatus()
+  if (state === 'syncing') return <p>Getting this task…</p>
+  return <p>This task isn't on this device{state === 'idle' ? '. It may have been deleted.' : ' yet. It comes with the next sync.'}</p>
 }
 
 function TaskFields({ task, onClose }: { task: Task; onClose: () => void }) {

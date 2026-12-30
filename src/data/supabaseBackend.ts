@@ -1,6 +1,6 @@
 import { createClient, isAuthRetryableFetchError, type SupabaseClient } from '@supabase/supabase-js'
 import { WrongPasswordError, type AuthApi, type Services } from '../auth/services.ts'
-import { SignedOutError, type Backend, type OpResult, type PullResult } from './backend.ts'
+import { isUnreadable, SignedOutError, UnreadableError, type Backend, type OpResult, type PullResult } from './backend.ts'
 
 /** Shown to callers as a network failure, which means "try again later". */
 const unreachable = () => new TypeError("Can't reach the server")
@@ -45,6 +45,7 @@ export function supabaseBackend(client: SupabaseClient, userId: string): Backend
     if (!error) return data as T
     if (status === 401) throw new SignedOutError()
     if (status === 0) throw unreachable()
+    if (isUnreadable(error.code)) throw new UnreadableError(error.message)
     throw new Error(`${name}: ${error.message}`)
   }
 

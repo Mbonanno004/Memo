@@ -1,7 +1,8 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { INBOX, openApp, setWide } from '../../tests/app.tsx'
-import { addPlace, addSection, addTask, editSettings } from '../data/actions.ts'
+import { addPlace, addSection, addTask, deleteTask, editSettings } from '../data/actions.ts'
 import type { MemoDb } from '../data/db.ts'
 import { findLinks } from './links.ts'
 
@@ -91,14 +92,31 @@ test('pasting several lines can make several tasks', async () => {
   ])
 })
 
-test('or stay as one', async () => {
+test('pasted lines show their dates, and each can be refused', async () => {
   const { user, db } = await openApp('/', seed)
   await user.click(await addButton())
   await user.click(screen.getByLabelText('New task'))
-  await user.paste('Read ch 1\nand ch 2')
+  await user.paste('Quiz 1 Friday\nRead about May 4')
+  const second = within((await screen.findAllByRole('listitem')).find((li) => li.textContent!.includes('Read'))!)
+  await user.click(second.getByRole('button', { name: /Don't use this date/ }))
+  expect(second.getByText('Read about May 4')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Make 2 tasks' }))
+  await waitFor(async () => expect(await open(db)).toHaveLength(2))
+  const rows = (await open(db)).sort((a, b) => (a.created_at < b.created_at ? -1 : 1))
+  expect(rows.map((t) => [t.title, t.due_date])).toEqual([['Quiz 1', '2027-01-22'], ['Read about May 4', null]])
+})
+
+test('or stay as one, with the rest in the notes', async () => {
+  const { user, db } = await openApp('/', seed)
+  await user.click(await addButton())
+  await user.click(screen.getByLabelText('New task'))
+  await user.paste('Read ch 1\nand ch 2\n\n- then the summary')
   await user.click(await screen.findByRole('button', { name: 'Keep as one' }))
-  expect(screen.getByLabelText('New task')).toHaveValue('Read ch 1 and ch 2')
-  expect(await open(db)).toHaveLength(0)
+  expect(screen.getByLabelText('New task')).toHaveValue('Read ch 1')
+  expect(screen.getByText('The other lines go in its notes.')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Add' }))
+  await waitFor(async () => expect(await open(db)).toMatchObject([{ title: 'Read ch 1', notes: 'and ch 2\n\n- then the summary' }]))
+  expect(screen.queryByText('The other lines go in its notes.')).toBeNull()
 })
 
 let lab: string
@@ -168,14 +186,16 @@ test('deleting closes the sheet and offers undo', async () => {
   await waitFor(async () => expect(await open(db)).toHaveLength(1))
 })
 
-test('a task opens straight from its address, and one that is gone says so', async () => {
-  const { view } = await openApp('/', seedLab)
-  view.unmount()
-  history.replaceState(null, '', `/task/${lab}`)
-  const { user } = await openApp(`/task/missing`)
+test('a deleted task says so', async () => {
+  const { db } = await openApp('/', seedLab)
+  await waitFor(() => screen.getByText('Lab'))
+  await deleteTask(db, lab)
+  await act(() => void window.history.pushState(null, '', `/task/${lab}`))
+  act(() => void window.dispatchEvent(new PopStateEvent('popstate')))
+  const user = userEvent.setup()
   expect(await screen.findByText('This task was deleted.')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Close' }))
-  expect(await screen.findByRole('heading', { level: 1, name: 'Inbox' })).toBeInTheDocument()
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 })
 
 test('finds only web links in notes', () => {
@@ -191,4 +211,10 @@ test('links open safely in a new tab', async () => {
   const link = within(await sheet()).getByRole('link', { name: 'https://example.com/lab' })
   expect(link).toHaveAttribute('target', '_blank')
   expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+})
+
+test('a task this device has not heard of yet is not called deleted', async () => {
+  await openApp('/task/99999999-0000-4000-8000-000000000000', seed)
+  expect(await screen.findByText(/This task isn't on this device/)).toBeInTheDocument()
+  expect(screen.queryByText('This task was deleted.')).toBeNull()
 })

@@ -3,10 +3,11 @@ import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import { App } from './App.tsx'
 import type { Services } from './auth/services.ts'
+import { reloadWhenIdle } from './shell/update.ts'
 import './styles/tokens.css'
 import './styles/base.css'
 
-registerSW({ immediate: true })
+registerSW({ immediate: true, onNeedReload: () => reloadWhenIdle() })
 
 async function services(): Promise<Services> {
   if (import.meta.env.MODE === 'test') {

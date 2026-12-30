@@ -4,7 +4,9 @@ import { sameSecret, sendAll, type Claim } from './send.ts'
 const claim = (id: string, ...devices: string[]): Claim => ({
   reminder_id: id,
   title: 'Lab',
-  body: 'Biology 101, due tomorrow',
+  body: 'Biology 101',
+  due_date: '2027-03-02',
+  due_time: null,
   url: '/task/1',
   devices: devices.map((d) => ({ id: d, endpoint: `https://web.push.apple.com/${d}`, p256dh: 'k', auth: 'a' })),
 })
@@ -30,7 +32,7 @@ test('records what happened on each device, whatever happens on the others', asy
   expect(totals).toEqual({ sent: 1, failed: 2 })
   expect(push).toHaveBeenCalledWith(
     expect.objectContaining({ id: 'ok' }),
-    JSON.stringify({ id: 'r1', title: 'Lab', body: 'Biology 101, due tomorrow', url: '/task/1' }),
+    JSON.stringify({ id: 'r1', title: 'Lab', body: 'Biology 101', due_date: '2027-03-02', due_time: null, url: '/task/1' }),
     'r1',
   )
 })

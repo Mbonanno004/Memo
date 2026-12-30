@@ -9,6 +9,8 @@ export interface Claim {
   reminder_id: string
   title: string
   body: string
+  due_date: string | null
+  due_time: string | null
   url: string
   devices: Device[]
 }
@@ -20,11 +22,11 @@ export type RecordFn = (reminderId: string, deviceId: string, result: 'sent' | '
 export async function sendAll(claims: Claim[], push: PushFn, record: RecordFn): Promise<{ sent: number; failed: number }> {
   const totals = { sent: 0, failed: 0 }
   await Promise.all(
-    claims.flatMap(({ devices, reminder_id, title, body, url }) =>
+    claims.flatMap(({ devices, reminder_id, ...message }) =>
       devices.map(async (device) => {
         let result: 'sent' | 'gone' | 'failed' = 'failed'
         try {
-          const status = await push(device, JSON.stringify({ id: reminder_id, title, body, url }), reminder_id)
+          const status = await push(device, JSON.stringify({ id: reminder_id, ...message }), reminder_id)
           if (status >= 200 && status < 300) result = 'sent'
           else if (status === 404 || status === 410) result = 'gone'
           else console.error(`push service answered ${status}`)

@@ -50,13 +50,13 @@ test('a due reminder is claimed once, with what to say and who to tell', async (
   await evening()
   const [first, ...rest] = await claim()
   expect(rest).toEqual([])
-  expect(first).toMatchObject({ title: 'Lab', body: 'Biology 101, due tomorrow' })
+  expect(first).toMatchObject({ title: 'Lab', body: 'Biology 101', due_date: '2027-03-02', due_time: null })
   expect(first.url).toMatch(/^\/task\/[0-9a-f-]{36}$/)
   expect(first.devices.map((d) => d.id).sort()).toEqual([...devices].sort())
   expect(await claim()).toEqual([])
 })
 
-test('says when a timed task is due', async () => {
+test('sends the time of a timed task', async () => {
   const list = randomUUID()
   await phone.apply(
     op('places', list, { kind: 'list', name: 'Errands' }, 0, '2027-03-01T15:00:00Z'),
@@ -65,7 +65,7 @@ test('says when a timed task is due', async () => {
     }, 0, '2027-03-01T15:00:00Z'),
   )
   await db.setNow('2027-03-01T21:35:10Z')
-  expect((await claim())[0]).toMatchObject({ title: 'Bank', body: 'Errands, due at 5:05 PM' })
+  expect((await claim())[0]).toMatchObject({ title: 'Bank', body: 'Errands', due_date: '2027-03-01', due_time: '17:05' })
 })
 
 test('one that was never recorded is tried again after two minutes', async () => {
@@ -118,7 +118,7 @@ test('with no devices there is nothing to do', async () => {
 
 test('a test reminder goes out on the next run', async () => {
   await db.as(user).query('select test_reminder()')
-  expect((await claim())[0]).toMatchObject({ title: 'Reminders are working', url: '/settings' })
+  expect((await claim())[0]).toMatchObject({ title: 'Reminders are working', due_date: null, url: '/settings' })
 })
 
 test('people cannot claim or record reminders', async () => {

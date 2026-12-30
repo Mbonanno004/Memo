@@ -17,3 +17,8 @@
 @media (min-width: 768px) {
   .sheet.task-sheet { margin: 0 0 0 auto; height: 100dvh; max-height: none; border-radius: 0; }
 }
+.lines ul { flex: 1 1 100%; max-height: 38dvh; overflow-y: auto; }
+.lines li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; }
+.lines li + li { border-top: 1px solid var(--line); }
+.lines li > span { min-width: 0; overflow-wrap: anywhere; }
+.lines .chip { flex: none; align-self: center; }

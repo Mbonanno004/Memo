@@ -35,10 +35,10 @@ export function useTasks(placeId: string): Task[] | undefined {
   return useLiveQuery(async () => live(await db.tasks.where('place_id').equals(placeId).toArray()), [db, placeId])
 }
 
-/** null when there is no such task. */
+/** Gives deleted tasks too. null means this device has never had it. */
 export function useTask(id: string): Task | null | undefined {
   const db = useDb()
-  return useLiveQuery(async () => live([(await db.tasks.get(id)) ?? []].flat())[0] ?? null, [db, id])
+  return useLiveQuery(async () => (await db.tasks.get(id)) ?? null, [db, id])
 }
 
 export function useSettings(): Settings | undefined {

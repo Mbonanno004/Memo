@@ -1,5 +1,5 @@
 import Dexie, { liveQuery, type Table } from 'dexie'
-import { SignedOutError, TABLES, type Backend, type Op } from './backend.ts'
+import { SignedOutError, TABLES, UnreadableError, type Backend, type Op, type OpResult } from './backend.ts'
 import { deviceId, type MemoDb } from './db.ts'
 
 export interface SyncStatus {
@@ -62,6 +62,19 @@ export function createSync(db: MemoDb, backend: Backend): Sync {
   let timer: ReturnType<typeof setTimeout> | undefined
   let cleanups: (() => void)[] = []
 
+  /** One change the server can't read would hold up all the others, so then they go one by one. */
+  async function send(device: string, ops: Op[]): Promise<OpResult[]> {
+    try {
+      return await backend.push(device, ops)
+    } catch (error) {
+      if (!(error instanceof UnreadableError)) throw error
+      if (ops.length === 1) return [{ id: ops[0].id, status: 'refused', reason: 'unreadable' }]
+      const results: OpResult[] = []
+      for (const op of ops) results.push(...(await send(device, [op])))
+      return results
+    }
+  }
+
   async function push(): Promise<Op[]> {
     const device = await deviceId(db)
     const refused: Op[] = []
@@ -70,7 +83,7 @@ export function createSync(db: MemoDb, backend: Backend): Sync {
     while (last !== undefined) {
       const batch = await db.ops.where('seq').belowOrEqual(last).limit(BATCH).toArray()
       if (!batch.length) break
-      const results = await backend.push(device, batch.map(({ seq: _seq, ...op }) => op))
+      const results = await send(device, batch.map(({ seq: _seq, ...op }) => op))
       const byId = new Map(results.map((r) => [r.id, r]))
       await db.transaction('rw', db.ops, db.refused, async () => {
         for (const { seq, ...op } of batch) {

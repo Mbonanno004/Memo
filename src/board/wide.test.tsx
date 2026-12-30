@@ -36,7 +36,7 @@ test('mixes classes by due date, and remembers the choice', async () => {
   const { user } = await openApp('/', seed)
   await user.click(await screen.findByRole('button', { name: 'Show by due date' }))
   const main = screen.getByRole('main')
-  expect(within(main).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+  expect((await within(main).findAllByRole('heading', { level: 3 })).map((h) => h.textContent)).toEqual([
     'Overdue', 'Fri, Jan 22', 'Thu, Jan 28', 'No date',
   ])
   const lab = within(main).getByRole('link', { name: /Lab/ })

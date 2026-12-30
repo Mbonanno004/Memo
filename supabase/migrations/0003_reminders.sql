@@ -162,16 +162,6 @@ begin
   insert into public.reminders (owner, fire_at, created_at) values (auth.uid(), private.memo_now(), private.memo_now());
 end $$;
 
-create function private.due_words(p_date date, p_time text, p_today date) returns text
-language sql immutable set search_path = '' as $$
-  select case
-      when p_date = p_today and p_time is not null then 'due'
-      when p_date = p_today then 'due today'
-      when p_date = p_today + 1 then 'due tomorrow'
-      else 'due ' || to_char(p_date, 'Dy, Mon FMDD') end
-    || coalesce(' at ' || to_char(p_time::time, 'FMHH12:MI AM'), '')
-$$;
-
 -- Hands out the reminders that are due. Each is held for a while, longer each time, and
 -- comes up again if nobody records that it arrived.
 create function public.claim_reminders(p_limit int) returns jsonb
@@ -202,9 +192,10 @@ begin
       'reminder_id', r.id,
       'title', coalesce(k.title, 'Reminders are working'),
       'body', case when k.id is null then 'This is what a reminder from Memo looks like.'
-        else concat_ws(', ', coalesce(s.name, p.name),
-          case when k.due_date is not null then
-            private.due_words(k.due_date, k.due_time, (v_now at time zone coalesce(c.home_tz, 'UTC'))::date) end) end,
+        else coalesce(s.name, p.name) end,
+      -- The device says "today" or "tomorrow", because it may show this hours later.
+      'due_date', k.due_date,
+      'due_time', k.due_time,
       'url', case when k.id is null then '/settings' else '/task/' || k.id end,
       'devices', (
         select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'endpoint', d.endpoint, 'p256dh', d.p256dh, 'auth', d.auth)), '[]')
@@ -213,7 +204,6 @@ begin
           and not exists (select 1 from public.deliveries x where x.reminder_id = r.id and x.device_id = d.id))
     )), '[]')
     from public.reminders r
-    join public.settings c on c.id = r.owner
     left join public.tasks k on k.id = r.task_id
     left join public.places p on p.id = k.place_id
     left join public.sections s on s.id = k.section_id

@@ -16,7 +16,7 @@ export function SignOut() {
     await signOut()
   }
   const leave = async () => {
-    const unsent = await db.ops.count()
+    const unsent = (await db.ops.count()) + (await db.refused.count())
     if (unsent) setWaiting(unsent)
     else await goodbye()
   }

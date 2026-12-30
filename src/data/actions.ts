@@ -17,6 +17,14 @@ async function change<T extends TableName>(db: MemoDb, table: T, id: string, pat
   return () => mutate(db, table, id, old)
 }
 
+/** Leaves out what stayed the same, so saving a form can't undo another device's change to a different field. */
+async function changeForm<T extends 'places' | 'sections'>(db: MemoDb, table: T, id: string, form: Partial<Rows[T]>): Promise<Undo> {
+  const row = (await db[table].get(id)) as Rows[T] | undefined
+  const same = (k: string) => JSON.stringify(row?.[k as keyof Rows[T]]) === JSON.stringify(form[k as keyof Rows[T]])
+  const patch = Object.fromEntries(Object.entries(form).filter(([k]) => !same(k))) as Partial<Rows[T]>
+  return Object.keys(patch).length ? change(db, table, id, patch) : async () => {}
+}
+
 async function nextPosition(rows: { position: number; deleted_at: string | null }[]) {
   return Math.max(-1, ...rows.filter((r) => !r.deleted_at).map((r) => r.position)) + 1
 }
@@ -110,7 +118,7 @@ export async function addPlace(db: MemoDb, place: NewPlace): Promise<string> {
 }
 
 export type PlaceEdit = Partial<Pick<Place, 'name' | 'start_date' | 'end_date' | 'reminders' | 'position'>>
-export const editPlace = (db: MemoDb, id: string, edit: PlaceEdit) => change(db, 'places', id, edit)
+export const editPlace = (db: MemoDb, id: string, edit: PlaceEdit) => changeForm(db, 'places', id, edit)
 
 async function notInbox(db: MemoDb, id: string) {
   if ((await db.places.get(id))?.is_inbox) throw new Error('The Inbox always stays.')
@@ -165,7 +173,7 @@ export async function addSection(db: MemoDb, section: NewSection): Promise<strin
 }
 
 export type SectionEdit = Partial<Pick<Section, 'name' | 'color' | 'reminders'>>
-export const editSection = (db: MemoDb, id: string, edit: SectionEdit) => change(db, 'sections', id, edit)
+export const editSection = (db: MemoDb, id: string, edit: SectionEdit) => changeForm(db, 'sections', id, edit)
 
 export async function reorderSections(db: MemoDb, ids: string[]): Promise<Undo> {
   return db.transaction('rw', db.sections, db.ops, async () => {

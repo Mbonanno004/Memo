@@ -19,7 +19,7 @@ export function PlaceLayout() {
   const places = usePlaces()
   // What stays behind an open task, including one that was just deleted or never existed.
   const [behind, setBehind] = useState<string | null>(null)
-  const wanted = placeId ?? (behind || task?.place_id)
+  const wanted = placeId ?? (behind || (task && !task.deleted_at && task.place_id))
   if (wanted && wanted !== behind) setBehind(wanted)
   if (!places || !settings || (taskId && task === undefined)) return null
 

@@ -37,6 +37,12 @@ export interface DeviceAddress {
   auth: string
 }
 
+/** Thrown when the server can't make sense of what it was sent, so sending it again won't help. */
+export class UnreadableError extends Error {}
+
+/** The error codes for that: Postgres's own for bad data and broken rules, and its web layer's for bad JSON. */
+export const isUnreadable = (code: unknown) => typeof code === 'string' && /^(2[23]...|PGRST102)$/.test(code)
+
 export interface Backend {
   push(device: string, ops: Op[]): Promise<OpResult[]>
   pull(rev: number): Promise<PullResult>
