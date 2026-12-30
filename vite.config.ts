@@ -1,8 +1,15 @@
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
+import vercel from './vercel.json' with { type: 'json' }
+
+// Browser tests run under the same rules as the real site, plus the stand-in server.
+const headers = Object.fromEntries(
+  vercel.headers[0].headers.map(({ key, value }) => [key, value.replace("connect-src 'self'", "connect-src 'self' http://localhost:4174")]),
+)
 
 export default defineConfig({
+  preview: { headers },
   plugins: [
     react(),
     VitePWA({

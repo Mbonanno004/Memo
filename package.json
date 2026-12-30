@@ -9,10 +9,13 @@
     "build:test": "vite build --mode test --outDir dist-test",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.sw.json",
     "test": "vitest run",
-    "e2e": "npm run build:test && playwright test"
+    "e2e": "npm run build:test && playwright test",
+    "restore": "node scripts/restore.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
+    "@vercel/blob": "3.0.1",
+    "@vercel/schedules": "0.1.0",
     "chrono-node": "2.10.3",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
@@ -33,6 +36,7 @@
     "@vitejs/plugin-react": "^6.4.0",
     "fake-indexeddb": "^6.2.9",
     "jsdom": "^31.3.0",
+    "postgres": "4.4.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vite-plugin-pwa": "^2.0.0",
