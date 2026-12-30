@@ -1,0 +1,19 @@
+.reminders { border: 0; margin: 0; padding: 0; min-width: 0; }
+.reminders legend { padding: 0 0 6px; font-size: 14px; color: var(--text-2); }
+.reminders > .quiet { padding: 0 4px; font-size: 15px; min-height: 44px; }
+.inherited { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 4px 4px 14px; border-radius: 12px; background: var(--card); }
+.inherited p { flex: 1; min-width: 0; font-size: 15px; }
+.inherited .quiet { min-height: 44px; padding: 0 12px; }
+.rules { padding: 2px 14px; border-radius: 12px; background: var(--card); }
+.rule { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; min-height: 52px; }
+.rule .check { flex: 1 1 190px; }
+.rule input:not([type='checkbox']), .rule select { min-height: 44px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); max-width: 100%; }
+.rules .hint { padding: 0 0 12px; }
+.steps { margin: 0; padding: 12px 16px 12px 36px; border-radius: 14px; background: var(--card); }
+.steps li { padding: 6px 0 6px 4px; }
+.reminder-settings { display: flex; flex-direction: column; gap: 14px; }
+.reminder-settings > .primary, .reminder-settings > .quiet { align-self: flex-start; }
+.reminder-settings > .quiet { padding: 0 4px; }
+.reminder-settings .hint { padding-bottom: 0; }
+.reminder-settings .hint .quiet { min-height: 44px; padding: 0 4px; }
+.push-off { display: flex; align-items: center; min-height: 44px; margin-top: -8px; font-size: 15px; font-weight: 600; color: var(--accent-strong); text-decoration: none; }

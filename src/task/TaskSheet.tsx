@@ -1,7 +1,11 @@
 import { useEffect, useRef } from 'react'
+import { Link } from 'react-router'
 import { deleteTask, editTask, moveTask, setDone } from '../data/actions.ts'
-import { useDb } from '../data/queries.ts'
+import { useDb, usePlaces, useSections, useSettings } from '../data/queries.ts'
+import { effectiveReminders } from '../domain/reminders.ts'
 import type { Task } from '../domain/types.ts'
+import { usePush } from '../push/usePush.ts'
+import { ReminderPicker } from '../settings/ReminderPicker.tsx'
 import { CloseIcon } from '../shell/icons.tsx'
 import { Sheet } from '../shell/Sheet.tsx'
 import { useToast } from '../shell/UndoToast.tsx'
@@ -88,6 +92,7 @@ function TaskFields({ task, onClose }: { task: Task; onClose: () => void }) {
         </div>
       )}
       <PlacePicker label="In" value={task} onChange={(to) => void moveTask(db, task.id, to)} />
+      <TaskReminders task={task} />
       <label className="field">
         <span>Notes</span>
         <textarea
@@ -107,6 +112,32 @@ function TaskFields({ task, onClose }: { task: Task; onClose: () => void }) {
         </ul>
       )}
       <div className="actions"><button className="danger" onClick={() => void remove()}>Delete</button></div>
+    </>
+  )
+}
+
+function TaskReminders({ task }: { task: Task }) {
+  const db = useDb()
+  const settings = useSettings()
+  const place = usePlaces()?.find((p) => p.id === task.place_id)
+  const sections = useSections(task.place_id)
+  const { state } = usePush()
+  if (!settings || !place || !sections) return null
+  const section = sections.find((s) => s.id === task.section_id) ?? null
+  const { rules, from } = effectiveReminders(null, section, place, settings)
+  const whose = from === 'class' ? `${section!.name}'s setting` : from === 'list' ? `${place.name}'s setting` : 'your usual setting'
+  return (
+    <>
+      <ReminderPicker
+        label="Reminders"
+        exact
+        value={task.reminders}
+        inherited={{ rules, from: whose }}
+        onChange={(reminders) => void editTask(db, task.id, { reminders })}
+      />
+      {(state === 'ask' || state === 'needs_install') && (
+        <Link className="push-off" to="/settings">Reminders are off on this device. Turn on</Link>
+      )}
     </>
   )
 }

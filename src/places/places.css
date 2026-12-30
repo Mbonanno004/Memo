@@ -17,3 +17,6 @@
 .prompt { flex: none; margin: 8px 16px; padding: 10px 10px 10px 16px; border-radius: 14px; background: var(--card); display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; }
 .prompt p { flex: 1 1 180px; }
 .prompt .primary, .prompt .quiet { min-height: 44px; }
+.form-reminders { display: flex; flex-direction: column; gap: 14px; }
+.form-reminders summary { display: flex; align-items: center; min-height: 44px; padding: 0 4px; font-weight: 600; color: var(--accent-strong); cursor: pointer; }
+.form-reminders details .reminders { margin-top: 10px; }

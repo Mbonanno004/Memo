@@ -24,6 +24,9 @@ export function testServices(url: string): Services {
     backend: (userId): Backend => ({
       push: (device, ops) => post('/push', { userId, device, ops }),
       pull: (rev) => post('/pull', { userId, rev }),
+      registerDevice: async () => {},
+      removeDevice: async () => {},
+      testReminder: async () => {},
       onRemoteChange(callback) {
         const timer = setInterval(callback, 1000)
         return () => clearInterval(timer)

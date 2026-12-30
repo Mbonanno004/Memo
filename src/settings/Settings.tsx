@@ -3,6 +3,7 @@ import { editSettings } from '../data/actions.ts'
 import { useDb, useSettings } from '../data/queries.ts'
 import { Page } from '../shell/Page.tsx'
 import { PinsEditor } from './PinsEditor.tsx'
+import { ReminderSettings } from './ReminderSettings.tsx'
 import './settings.css'
 
 export function Settings() {
@@ -13,6 +14,7 @@ export function Settings() {
     <Page title="Settings">
       <div className="page-body settings">
         <PinsEditor />
+        <ReminderSettings settings={settings} />
         <section>
           <h2 className="group-title">Calendar</h2>
           <label className="field">

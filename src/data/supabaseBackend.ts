@@ -51,6 +51,10 @@ export function supabaseBackend(client: SupabaseClient, userId: string): Backend
   return {
     push: (device, ops) => call<OpResult[]>('apply_ops', { p_device: device, p_ops: ops }),
     pull: (rev) => call<PullResult>('pull_since', { p_rev: rev }),
+    registerDevice: ({ endpoint, p256dh, auth }) =>
+      call('register_device', { p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth, p_user_agent: navigator.userAgent }),
+    removeDevice: (endpoint) => call('remove_device', { p_endpoint: endpoint }),
+    testReminder: () => call('test_reminder', {}),
     onRemoteChange(callback) {
       const channel = client
         .channel(`revs-${userId}`)

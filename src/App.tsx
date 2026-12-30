@@ -7,7 +7,10 @@ import { editSettings } from './data/actions.ts'
 import { openDb, type MemoDb } from './data/db.ts'
 import { DbContext, useSettings } from './data/queries.ts'
 import { createSync, type Sync } from './data/sync.ts'
+import type { Backend } from './data/backend.ts'
 import { deviceTz } from './domain/dates.ts'
+import { refreshPush } from './push/register.ts'
+import { BackendContext } from './push/usePush.ts'
 import { SyncContext, SyncStatus } from './shell/SyncStatus.tsx'
 import { Shell } from './shell/Shell.tsx'
 
@@ -25,12 +28,15 @@ export function App({ services }: { services: Services }) {
 }
 
 function Workspace({ services, userId }: { services: Services; userId: string }) {
-  const [open, setOpen] = useState<{ db: MemoDb; sync: Sync } | null>(null)
+  const [open, setOpen] = useState<{ db: MemoDb; sync: Sync; backend: Backend } | null>(null)
   useEffect(() => {
     const db = openDb(userId)
-    const sync = createSync(db, services.backend(userId))
+    const backend = services.backend(userId)
+    const sync = createSync(db, backend)
     sync.start()
-    setOpen({ db, sync })
+    setOpen({ db, sync, backend })
+    // Without a connection this waits for the next time Memo opens.
+    refreshPush(backend).catch(() => {})
     return () => {
       sync.stop()
       db.close()
@@ -40,7 +46,9 @@ function Workspace({ services, userId }: { services: Services; userId: string })
   return (
     <DbContext value={open.db}>
       <SyncContext value={open.sync}>
-        <Ready db={open.db} />
+        <BackendContext value={open.backend}>
+          <Ready db={open.db} />
+        </BackendContext>
       </SyncContext>
     </DbContext>
   )

@@ -30,8 +30,18 @@ export type PullResult = { rev: number } & { [T in TableName]: Rows[T][] }
 /** Thrown when the server no longer accepts this sign-in. */
 export class SignedOutError extends Error {}
 
+/** Where a browser's push service takes this device's reminders. */
+export interface DeviceAddress {
+  endpoint: string
+  p256dh: string
+  auth: string
+}
+
 export interface Backend {
   push(device: string, ops: Op[]): Promise<OpResult[]>
   pull(rev: number): Promise<PullResult>
   onRemoteChange(callback: () => void): () => void
+  registerDevice(device: DeviceAddress): Promise<void>
+  removeDevice(endpoint: string): Promise<void>
+  testReminder(): Promise<void>
 }

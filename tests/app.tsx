@@ -20,6 +20,9 @@ export const quietServices: Services = {
     push: async (_device, ops) => ops.map((op) => ({ id: op.id, status: 'ok' as const })),
     pull: async (rev) => ({ rev, places: [], sections: [], tasks: [], settings: [] }),
     onRemoteChange: () => () => {},
+    registerDevice: async () => {},
+    removeDevice: async () => {},
+    testReminder: async () => {},
   }),
 }
 
@@ -45,7 +48,7 @@ export async function seedAccount(seed?: (db: MemoDb) => Promise<unknown>) {
   } satisfies Place)
   await db.settings.add({
     ...row, id: userId, pins: [{ type: 'place', id: INBOX }], opening: { type: 'place', id: INBOX }, week_start: 1,
-    home_tz: 'America/New_York',
+    home_tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
     reminder_defaults: { semester: [{ type: 'evening_before', at: '18:00' }, { type: 'before', minutes: 60 }], other: [] },
   } satisfies Settings)
   await seed?.(db)

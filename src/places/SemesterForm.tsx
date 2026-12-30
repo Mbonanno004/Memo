@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { addPlace, addSection, deleteSection, editPlace, editSection, reorderSections } from '../data/actions.ts'
-import { useDb } from '../data/queries.ts'
-import { CLASS_COLORS, type ClassColor, type Place, type Section } from '../domain/types.ts'
+import { useDb, useSettings } from '../data/queries.ts'
+import { CLASS_COLORS, type ClassColor, type Place, type ReminderRule, type Section } from '../domain/types.ts'
+import { ReminderPicker } from '../settings/ReminderPicker.tsx'
 import { ChevronIcon, CloseIcon, PlusIcon, UpIcon } from '../shell/icons.tsx'
 import { Page } from '../shell/Page.tsx'
 import { placeHref } from '../shell/pins.ts'
@@ -17,12 +18,13 @@ interface ClassRow {
   id?: string
   name: string
   color: ClassColor
+  reminders: ReminderRule[] | null
 }
 
 function nextColor(rows: ClassRow[]): ClassColor {
   return CLASS_COLORS.find((c) => !rows.some((r) => r.color === c)) ?? CLASS_COLORS[rows.length % CLASS_COLORS.length]
 }
-const newRow = (rows: ClassRow[]): ClassRow => ({ key: crypto.randomUUID(), name: '', color: nextColor(rows) })
+const newRow = (rows: ClassRow[]): ClassRow => ({ key: crypto.randomUUID(), name: '', color: nextColor(rows), reminders: null })
 
 export function SemesterForm({ place, sections = [] }: { place?: Place; sections?: Section[] }) {
   const db = useDb()
@@ -33,8 +35,11 @@ export function SemesterForm({ place, sections = [] }: { place?: Place; sections
   const [start, setStart] = useState(place?.start_date ?? '')
   const [end, setEnd] = useState(place?.end_date ?? '')
   const [rows, setRows] = useState<ClassRow[]>(() =>
-    sections.length ? sections.map(({ id, name, color }) => ({ key: id, id, name, color })) : [newRow([])],
+    sections.length ? sections.map(({ id, name, color, reminders }) => ({ key: id, id, name, color, reminders })) : [newRow([])],
   )
+  const [reminders, setReminders] = useState(place?.reminders ?? null)
+  const settings = useSettings()
+  const [hasOwn] = useState(sections.some((s) => s.reminders))
   const [problem, setProblem] = useState('')
 
   const update = (key: string, patch: Partial<ClassRow>) =>
@@ -71,16 +76,16 @@ export function SemesterForm({ place, sections = [] }: { place?: Place; sections
 
     let id = place?.id
     await db.transaction('rw', db.places, db.sections, db.settings, db.ops, async () => {
-      const dates = { start_date: start || null, end_date: end || null }
-      if (id) await editPlace(db, id, { name: name.trim(), ...dates })
-      else id = await addPlace(db, { kind: 'semester', name, ...dates })
+      const fields = { reminders, start_date: start || null, end_date: end || null }
+      if (id) await editPlace(db, id, { name: name.trim(), ...fields })
+      else id = await addPlace(db, { kind: 'semester', name, ...fields })
       const order: string[] = []
       for (const row of named) {
-        if (!row.id) order.push(await addSection(db, { place_id: id, name: row.name, color: row.color }))
+        if (!row.id) order.push(await addSection(db, { place_id: id, name: row.name, color: row.color, reminders: row.reminders }))
         else {
           const before = sections.find((s) => s.id === row.id)
-          if (before?.name !== row.name.trim() || before.color !== row.color) {
-            await editSection(db, row.id, { name: row.name.trim(), color: row.color })
+          if (before?.name !== row.name.trim() || before.color !== row.color || before.reminders !== row.reminders) {
+            await editSection(db, row.id, { name: row.name.trim(), color: row.color, reminders: row.reminders })
           }
           order.push(row.id)
         }
@@ -148,6 +153,32 @@ export function SemesterForm({ place, sections = [] }: { place?: Place; sections
             <PlusIcon size={20} /> Add a class
           </button>
         </fieldset>
+        {settings && (
+          <div className="form-reminders">
+            <ReminderPicker
+              label="Reminders for this semester"
+              value={reminders}
+              inherited={{ rules: settings.reminder_defaults.semester, from: 'your usual setting' }}
+              onChange={setReminders}
+            />
+            <details open={hasOwn}>
+              <summary>Reminders for each class</summary>
+              {rows.filter((r) => r.name.trim()).map((row) => (
+                <ReminderPicker
+                  key={row.key}
+                  label={`Reminders for ${row.name.trim()}`}
+                  value={row.reminders}
+                  inherited={
+                    reminders
+                      ? { rules: reminders, from: "this semester's setting" }
+                      : { rules: settings.reminder_defaults.semester, from: 'your usual setting' }
+                  }
+                  onChange={(value) => update(row.key, { reminders: value })}
+                />
+              ))}
+            </details>
+          </div>
+        )}
         {!place && pin.field}
         {problem && <p role="alert" className="problem">{problem}</p>}
         <button className="primary">Save</button>

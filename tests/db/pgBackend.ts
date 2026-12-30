@@ -12,6 +12,15 @@ export function pgBackend(db: TestDb, userId: string): Backend {
       const [row] = await db.as(userId).query<{ r: PullResult }>('select pull_since($1) as r', [rev])
       return row.r
     },
+    async registerDevice(d) {
+      await db.as(userId).query('select register_device($1, $2, $3, $4)', [d.endpoint, d.p256dh, d.auth, 'test'])
+    },
+    async removeDevice(endpoint) {
+      await db.as(userId).query('select remove_device($1)', [endpoint])
+    },
+    async testReminder() {
+      await db.as(userId).query('select test_reminder()')
+    },
     onRemoteChange: () => () => {},
   }
 }

@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { useDb } from '../data/queries.ts'
+import { forgetPush } from '../push/register.ts'
+import { useBackend } from '../push/usePush.ts'
 import { Sheet } from '../shell/Sheet.tsx'
 import { useAccount } from './session.ts'
 
@@ -7,10 +9,16 @@ export function SignOut() {
   const { signOut } = useAccount()
   const db = useDb()
   const [waiting, setWaiting] = useState(0)
+  const backend = useBackend()
+  const goodbye = async () => {
+    // First, while the server still knows who is asking.
+    await forgetPush(backend).catch(() => {})
+    await signOut()
+  }
   const leave = async () => {
     const unsent = await db.ops.count()
     if (unsent) setWaiting(unsent)
-    else await signOut()
+    else await goodbye()
   }
   return (
     <>
@@ -24,7 +32,7 @@ export function SignOut() {
           </p>
           <div className="actions">
             <button className="quiet" onClick={() => setWaiting(0)}>Cancel</button>
-            <button className="danger" onClick={() => void signOut()}>
+            <button className="danger" onClick={() => void goodbye()}>
               {waiting === 1 ? 'Sign out and lose it' : 'Sign out and lose them'}
             </button>
           </div>
