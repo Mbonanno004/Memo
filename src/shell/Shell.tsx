@@ -1,3 +1,4 @@
+import { AddButton, QuickAddProvider } from '../task/QuickAdd.tsx'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { usePlaces, useSettings } from '../data/queries.ts'
 import { ArchivePrompt } from '../places/ArchivePrompt.tsx'
@@ -5,7 +6,7 @@ import { EditPlace } from '../places/EditPlace.tsx'
 import { ListForm } from '../places/ListForm.tsx'
 import { SemesterForm } from '../places/SemesterForm.tsx'
 import '../places/places.css'
-import { PlacePage } from '../places/PlacePage.tsx'
+import { PlaceLayout } from '../places/PlacePage.tsx'
 import { Settings } from '../settings/Settings.tsx'
 import { AllPlaces } from './AllPlaces.tsx'
 import { BottomBar } from './BottomBar.tsx'
@@ -26,27 +27,33 @@ export function Shell() {
   const home = openingHref(settings, places)
   return (
     <ToastProvider>
-      <div className={wide ? 'app wide' : 'app'}>
-        {wide && <Sidebar pins={pins} places={places} />}
-        <div className="content">
-          <SyncStatus />
-          <ArchivePrompt places={places} settings={settings} />
-          <Routes>
-            <Route path="/" element={<Navigate to={home} replace />} />
-            <Route path="/p/:placeId" element={<PlacePage key={pathname} />} />
-            <Route path="/p/:placeId/edit" element={<EditPlace key={pathname} />} />
-            <Route path="/new/semester" element={<SemesterForm />} />
-            <Route path="/new/list" element={<ListForm />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="*" element={<AllPlaces />} />
-          </Routes>
-        </div>
-        {!wide && (
-          <div className="bottom">
-            <BottomBar pins={pins} />
+      <QuickAddProvider>
+        <div className={wide ? 'app wide' : 'app'}>
+          {wide && <Sidebar pins={pins} places={places} />}
+          <div className="content">
+            <SyncStatus />
+            <ArchivePrompt places={places} settings={settings} />
+            <Routes>
+              <Route path="/" element={<Navigate to={home} replace />} />
+              <Route element={<PlaceLayout />}>
+                <Route path="/p/:placeId" />
+                <Route path="/task/:taskId" />
+              </Route>
+              <Route path="/p/:placeId/edit" element={<EditPlace key={pathname} />} />
+              <Route path="/new/semester" element={<SemesterForm />} />
+              <Route path="/new/list" element={<ListForm />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="*" element={<AllPlaces />} />
+            </Routes>
           </div>
-        )}
-      </div>
+          {!wide && (
+            <div className="bottom">
+              <BottomBar pins={pins} />
+              <AddButton />
+            </div>
+          )}
+        </div>
+      </QuickAddProvider>
     </ToastProvider>
   )
 }

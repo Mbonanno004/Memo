@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router'
 import type { Place } from '../domain/types.ts'
+import { AddButton } from '../task/QuickAdd.tsx'
 import { PlaceIcon } from './BottomBar.tsx'
 import { MenuIcon, PlusIcon, SettingsIcon } from './icons.tsx'
 import { isOpen, placeHref, type ResolvedPin } from './pins.ts'
@@ -16,6 +17,7 @@ export function Sidebar({ pins, places }: { pins: ResolvedPin[]; places: Place[]
   return (
     <nav aria-label="Pinned" className="sidebar">
       <p className="wordmark">Memo</p>
+      <AddButton label="Add a task" />
       {pins.map((p) => link(p.place))}
       {rest.length > 0 && <hr />}
       {rest.map(link)}

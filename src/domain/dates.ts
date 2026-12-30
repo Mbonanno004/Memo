@@ -80,7 +80,9 @@ export function formatDay(date: string, today: string): string {
   if (date === today) return 'Today'
   if (date === addDays(today, 1)) return 'Tomorrow'
   if (date === addDays(today, -1)) return 'Yesterday'
-  const sameYear = date.slice(0, 4) === today.slice(0, 4)
+  // Around New Year a weekday helps more than the year does.
+  const near = Math.abs(toUtc(date) - toUtc(today)) <= 90 * DAY
+  const sameYear = near || date.slice(0, 4) === today.slice(0, 4)
   return new Intl.DateTimeFormat('en-US', {
     timeZone: 'UTC',
     month: 'short',

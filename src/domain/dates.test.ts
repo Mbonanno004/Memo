@@ -38,6 +38,7 @@ test('writes due dates the way people say them', () => {
   expect(on('2027-01-19')).toBe('Yesterday')
   expect(on('2027-01-29')).toBe('Fri, Jan 29')
   expect(on('2028-01-29')).toBe('Jan 29, 2028')
+  expect(formatDue({ due_date: '2027-01-01', due_time: null, due_tz: null }, '2026-12-28')).toBe('Fri, Jan 1')
   expect(on('2027-01-29', '17:00')).toBe('Fri, Jan 29, 5:00 PM')
   expect(on('2027-01-20', '00:05')).toBe('Today, 12:05 AM')
   expect(formatDue({ due_date: null, due_time: null, due_tz: null }, '2027-01-20')).toBe('')
