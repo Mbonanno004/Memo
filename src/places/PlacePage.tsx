@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { ListView } from '../board/ListView.tsx'
-import { SemesterBoard } from '../board/SemesterBoard.tsx'
+import { SemesterBoard, useByDate } from '../board/SemesterBoard.tsx'
 import '../board/board.css'
 import { restorePlace } from '../data/actions.ts'
 import { useDb, usePlaces, useSettings, useTask } from '../data/queries.ts'
-import { EditIcon } from '../shell/icons.tsx'
+import { ByClassIcon, ByDateIcon, EditIcon } from '../shell/icons.tsx'
 import { TaskSheet } from '../task/TaskSheet.tsx'
 import { Page } from '../shell/Page.tsx'
 
@@ -35,23 +35,31 @@ export function PlaceLayout() {
 function PlacePage({ placeId }: { placeId: string }) {
   const db = useDb()
   const places = usePlaces()
+  const [byDate, toggleByDate] = useByDate(placeId)
   if (!places) return null
   const place = places.find((p) => p.id === placeId)
   if (!place) return <Navigate to="/" replace />
-  const edit = (
-    <Link to={`/p/${place.id}/edit`} aria-label={`Edit ${place.name}`} className="icon-button">
-      <EditIcon />
-    </Link>
+  const actions = (
+    <>
+      {place.kind !== 'list' && (
+        <button className="icon-button" aria-label={byDate ? 'Show by class' : 'Show by due date'} onClick={toggleByDate}>
+          {byDate ? <ByClassIcon /> : <ByDateIcon />}
+        </button>
+      )}
+      <Link to={`/p/${place.id}/edit`} aria-label={`Edit ${place.name}`} className="icon-button">
+        <EditIcon />
+      </Link>
+    </>
   )
   return (
-    <Page title={place.name} actions={edit}>
+    <Page title={place.name} actions={actions}>
       {place.archived_at && (
         <div className="prompt">
           <p>This is archived.</p>
           <button className="primary" onClick={() => void restorePlace(db, place.id)}>Restore</button>
         </div>
       )}
-      {place.kind === 'list' ? <ListView place={place} /> : <SemesterBoard place={place} />}
+      {place.kind === 'list' ? <ListView place={place} /> : <SemesterBoard place={place} byDate={byDate} />}
     </Page>
   )
 }

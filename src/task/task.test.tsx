@@ -144,7 +144,7 @@ test('changes when and where a task is', async () => {
   await waitFor(async () => expect(await db.tasks.get(lab)).toMatchObject({ due_date: '2027-02-01', due_time: null }))
   await user.click(screen.getByRole('button', { name: 'Remove date' }))
   await waitFor(async () => expect((await db.tasks.get(lab))!.due_date).toBeNull())
-  expect(screen.queryByLabelText('Time')).toBeNull()
+  await waitFor(() => expect(screen.queryByLabelText('Time')).toBeNull())
   await user.selectOptions(screen.getByLabelText('In'), 'Studio Art')
   await waitFor(async () => expect((await db.tasks.get(lab))!.section_id).toBe(art))
 })

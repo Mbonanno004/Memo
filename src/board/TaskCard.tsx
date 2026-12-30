@@ -1,17 +1,24 @@
+import type { PointerEvent } from 'react'
 import { Link } from 'react-router'
 import { setDone } from '../data/actions.ts'
 import { useDb } from '../data/queries.ts'
 import { formatDay, formatTime } from '../domain/dates.ts'
-import type { ClassColor, Task } from '../domain/types.ts'
-import { CheckIcon } from '../shell/icons.tsx'
+import type { ClassColor, Section, Task } from '../domain/types.ts'
+import { CheckIcon, MoveIcon } from '../shell/icons.tsx'
 import { useToast } from '../shell/UndoToast.tsx'
 
 export interface CardContext {
   today: string
   overdue?: boolean
+  /** Where classes sit side by side: the classes this card can go to, and how it gets there. */
+  moving?: {
+    sections: Section[]
+    onMove: (task: Task, sectionId: string) => void
+    startDrag: (event: PointerEvent, task: Task) => void
+  }
 }
 
-export function TaskCard({ task, color = 'blue', className, today, overdue }: CardContext & {
+export function TaskCard({ task, color = 'blue', className, today, overdue, moving }: CardContext & {
   task: Task
   color?: ClassColor
   /** Shown under the title where classes are mixed. */
@@ -25,7 +32,7 @@ export function TaskCard({ task, color = 'blue', className, today, overdue }: Ca
     if (!done) showUndo(`Finished ${task.title}`, undo)
   }
   return (
-    <li className={`card${done ? ' done' : ''}`}>
+    <li className={`card${done ? ' done' : ''}`} onPointerDown={(e) => moving?.startDrag(e, task)}>
       <button
         role="checkbox"
         aria-checked={done}
@@ -35,7 +42,7 @@ export function TaskCard({ task, color = 'blue', className, today, overdue }: Ca
       >
         <span style={{ '--edge': `var(--class-${color})` } as React.CSSProperties}>{done && <CheckIcon size={14} />}</span>
       </button>
-      <Link to={`/task/${task.id}`} className="card-body">
+      <Link to={`/task/${task.id}`} className="card-body" draggable={false}>
         <span className="card-text">
           <span className="card-title">{task.title}</span>
           {className && <span className="card-class" style={{ color: `var(--class-${color})` }}>{className}</span>}
@@ -47,6 +54,15 @@ export function TaskCard({ task, color = 'blue', className, today, overdue }: Ca
           </span>
         )}
       </Link>
+      {moving && (
+        <span className="card-move">
+          <MoveIcon size={18} />
+          <select aria-label={`Move ${task.title} to`} value="" onChange={(e) => moving.onMove(task, e.target.value)}>
+            <option value="" disabled>Move to…</option>
+            {moving.sections.filter((s) => s.id !== task.section_id).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        </span>
+      )}
     </li>
   )
 }

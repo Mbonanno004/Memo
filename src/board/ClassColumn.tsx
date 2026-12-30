@@ -3,7 +3,7 @@ import { deviceTz, todayIn } from '../domain/dates.ts'
 import { groupTasks, type GroupName } from '../domain/grouping.ts'
 import type { ClassColor, Task } from '../domain/types.ts'
 import { ChevronIcon } from '../shell/icons.tsx'
-import { TaskCard } from './TaskCard.tsx'
+import { TaskCard, type CardContext } from './TaskCard.tsx'
 
 const TITLES: Record<Exclude<GroupName, 'done'>, string> = {
   overdue: 'Overdue',
@@ -12,12 +12,13 @@ const TITLES: Record<Exclude<GroupName, 'done'>, string> = {
   none: 'No date',
 }
 
-export function ClassColumn({ tasks, color, now, weekStart, empty }: {
+export function ClassColumn({ tasks, color, now, weekStart, empty, moving }: {
   tasks: Task[]
   color?: ClassColor
   now: Date
   weekStart: 0 | 1
   empty: ReactNode
+  moving?: CardContext['moving']
 }) {
   const [showDone, setShowDone] = useState(false)
   const tz = deviceTz()
@@ -33,13 +34,13 @@ export function ClassColumn({ tasks, color, now, weekStart, empty }: {
             <button className="group-title toggle" aria-expanded={showDone} onClick={() => setShowDone((s) => !s)}>
               <span>Completed</span> <span className="count">{list.length} <ChevronIcon size={18} /></span>
             </button>
-            {showDone && <ul className="cards">{list.map((t) => <TaskCard key={t.id} task={t} color={color} today={today} />)}</ul>}
+            {showDone && <ul className="cards">{list.map((t) => <TaskCard key={t.id} task={t} color={color} today={today} moving={moving} />)}</ul>}
           </div>
         ) : (
           <div key={name}>
             <h3 className="group-title">{TITLES[name]}</h3>
             <ul className="cards">
-              {list.map((t) => <TaskCard key={t.id} task={t} color={color} today={today} overdue={name === 'overdue'} />)}
+              {list.map((t) => <TaskCard key={t.id} task={t} color={color} today={today} overdue={name === 'overdue'} moving={moving} />)}
             </ul>
           </div>
         ),

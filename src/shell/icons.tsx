@@ -38,3 +38,5 @@ export const CloseIcon = icon(<path d="M6 6l12 12M18 6L6 18" />)
 export const EditIcon = icon(<path d="M5 19l1-4L16 5l3 3L9 18zM14 7l3 3" />)
 export const SettingsIcon = icon(<path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5" />)
 export const ByDateIcon = icon(<path d="M4 6h16M4 11h10M4 16h7M17 13v7M14 17l3 3 3-3" />)
+export const MoveIcon = icon(<path d="M12 5h.01M12 12h.01M12 19h.01" />)
+export const ByClassIcon = SemesterIcon
