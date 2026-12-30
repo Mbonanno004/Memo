@@ -1,0 +1,19 @@
+.place-form { display: flex; flex-direction: column; gap: 18px; max-width: 560px; width: 100%; }
+.place-form > * { flex: none; }
+.place-form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.place-form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.place-form .two .field { min-width: 0; }
+.class-rows { background: var(--card); border-radius: 14px; overflow: hidden; }
+.class-rows li { display: flex; align-items: center; min-height: 56px; padding: 0 4px 0 14px; }
+.class-rows li + li { border-top: 1px solid var(--line); }
+.class-rows input { flex: 1; min-width: 0; min-height: 48px; border: 0; background: none; padding: 0 12px; }
+.color-pick { position: relative; flex: none; width: 28px; height: 28px; border-radius: 8px; }
+.color-pick select { position: absolute; inset: -8px; opacity: 0; cursor: pointer; }
+.color-pick:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.with-icon { display: flex; align-items: center; gap: 8px; padding: 0 4px; }
+.check { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.check input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+.place-actions { display: flex; flex-wrap: wrap; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 8px; }
+.prompt { flex: none; margin: 8px 16px; padding: 10px 10px 10px 16px; border-radius: 14px; background: var(--card); display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; }
+.prompt p { flex: 1 1 180px; }
+.prompt .primary, .prompt .quiet { min-height: 44px; }
