@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { startTransition, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { Section } from '../domain/types.ts'
 
 const KEY = (placeId: string) => `memo.class.${placeId}`
@@ -23,6 +23,10 @@ export function SemesterPager({ placeId, sections, onClass, children }: {
   const heading = useRef<number | null>(null)
   const index = Math.max(0, sections.findIndex((s) => s.id === current))
   const section = sections[index]
+
+  // The class on screen comes first, and the rest right after, so a full semester opens fast.
+  const [showAll, setShowAll] = useState(false)
+  useEffect(() => startTransition(() => setShowAll(true)), [])
 
   const latest = useRef(index)
   latest.current = index
@@ -87,7 +91,7 @@ export function SemesterPager({ placeId, sections, onClass, children }: {
           <button
             key={s.id}
             aria-pressed={i === index}
-            style={{ '--c': `var(--class-${s.color})`, '--tint': `var(--class-${s.color}-tint)` } as React.CSSProperties}
+            style={{ '--c': `var(--class-${s.color}-strong)`, '--tint': `var(--class-${s.color}-tint)` } as React.CSSProperties}
             onClick={() => go(i)}
           >
             {s.name}
@@ -104,7 +108,7 @@ export function SemesterPager({ placeId, sections, onClass, children }: {
       >
         {sections.map((s, i) => (
           <section key={s.id} aria-label={s.name} className="pager-page" inert={i !== index}>
-            {children(s)}
+            {(showAll || i === index) && children(s)}
           </section>
         ))}
       </div>

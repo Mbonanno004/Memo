@@ -10,14 +10,19 @@
   --overdue: #c0291f;
   --class-blue: #3b5bea;
   --class-blue-tint: #e3e8fd;
+  --class-blue-strong: color-mix(in srgb, var(--class-blue) 80%, #000);
   --class-teal: #0a7a72;
   --class-teal-tint: #d9f0ed;
+  --class-teal-strong: color-mix(in srgb, var(--class-teal) 80%, #000);
   --class-orange: #b4480b;
   --class-orange-tint: #fbe6d9;
+  --class-orange-strong: color-mix(in srgb, var(--class-orange) 80%, #000);
   --class-purple: #8b3a9b;
   --class-purple-tint: #f3e2f6;
+  --class-purple-strong: color-mix(in srgb, var(--class-purple) 80%, #000);
   --class-gold: #86600a;
   --class-gold-tint: #f6ebcf;
+  --class-gold-strong: color-mix(in srgb, var(--class-gold) 80%, #000);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
 }

@@ -16,7 +16,7 @@ export function DesktopColumns({ sections, countOpen, onMove, children }: {
     <div className={drag ? 'columns dragging' : 'columns'}>
       {sections.map((s) => (
         <section key={s.id} aria-label={s.name} data-class={s.id} className={drag?.over === s.id ? 'column over' : 'column'}>
-          <div className="column-title" style={{ background: `var(--class-${s.color}-tint)`, color: `var(--class-${s.color})` }}>
+          <div className="column-title" style={{ background: `var(--class-${s.color}-tint)`, color: `var(--class-${s.color}-strong)` }}>
             <h2>{s.name}</h2>
             <span aria-label={`${countOpen(s)} open`}>{countOpen(s)}</span>
           </div>
