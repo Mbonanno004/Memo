@@ -35,6 +35,15 @@ async function applyLocally(db: MemoDb, op: Op) {
   }
 }
 
+/** Signing out or leaving closes the database, sometimes in the middle of a sync. */
+const quietIfClosed = async (run: () => Promise<void>) => {
+  try {
+    await run()
+  } catch (error) {
+    if (!(error instanceof Dexie.DatabaseClosedError)) throw error
+  }
+}
+
 export function createSync(db: MemoDb, backend: Backend): Sync {
   let status: SyncStatus = { state: 'idle', waiting: 0, refused: 0 }
   const listeners = new Set<() => void>()
@@ -109,6 +118,7 @@ export function createSync(db: MemoDb, backend: Backend): Sync {
       await locked(`memo-sync-${db.name}`, async () => pull(await push()))
       failures = 0
     } catch (error) {
+      if (error instanceof Dexie.DatabaseClosedError) throw error
       if (error instanceof SignedOutError) state = 'signed_out'
       else {
         state = (navigator.onLine as boolean) === false ? 'offline' : 'error'
@@ -128,12 +138,12 @@ export function createSync(db: MemoDb, backend: Backend): Sync {
       return running
     }
     clearTimeout(timer)
-    running = (async () => {
+    running = quietIfClosed(async () => {
       do {
         again = false
         await run()
       } while (again && status.state === 'idle')
-    })().finally(() => {
+    }).finally(() => {
       running = null
     })
     return running

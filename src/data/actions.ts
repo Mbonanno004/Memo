@@ -187,8 +187,14 @@ export async function deleteSection(db: MemoDb, id: string): Promise<Undo> {
 
 export type SettingsEdit = Partial<Omit<Settings, 'id' | 'rev' | 'created_at' | 'deleted_at'>>
 
-export async function editSettings(db: MemoDb, edit: SettingsEdit): Promise<Undo> {
-  const settings = await db.settings.toCollection().first()
-  if (!settings) throw new Error('no settings yet')
-  return change(db, 'settings', settings.id, edit)
+/** Pass a function to build on the settings as they are now, not as they were last drawn. */
+export async function editSettings(
+  db: MemoDb,
+  edit: SettingsEdit | ((settings: Settings) => SettingsEdit),
+): Promise<Undo> {
+  return db.transaction('rw', db.settings, db.ops, async () => {
+    const settings = await db.settings.toCollection().first()
+    if (!settings) throw new Error('no settings yet')
+    return change(db, 'settings', settings.id, typeof edit === 'function' ? edit(settings) : edit)
+  })
 }
