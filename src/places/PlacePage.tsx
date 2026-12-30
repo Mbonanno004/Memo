@@ -1,4 +1,7 @@
 import { Link, Navigate, useParams } from 'react-router'
+import { ListView } from '../board/ListView.tsx'
+import { SemesterBoard } from '../board/SemesterBoard.tsx'
+import '../board/board.css'
 import { restorePlace } from '../data/actions.ts'
 import { useDb, usePlaces } from '../data/queries.ts'
 import { EditIcon } from '../shell/icons.tsx'
@@ -24,6 +27,7 @@ export function PlacePage() {
           <button className="primary" onClick={() => void restorePlace(db, place.id)}>Restore</button>
         </div>
       )}
+      {place.kind === 'list' ? <ListView place={place} /> : <SemesterBoard place={place} />}
     </Page>
   )
 }

@@ -86,7 +86,7 @@ test('there is room for five pins and always at least one', async () => {
   expect(screen.queryByLabelText('Add a pin')).toBeNull()
   for (const name of ['a', 'b', 'c', 'Inbox']) await user.click(await screen.findByRole('button', { name: `Unpin ${name}` }))
   await waitFor(async () => expect((await settings()).pins).toEqual([pin(spring)]))
-  expect(screen.queryByRole('button', { name: /^Unpin/ })).toBeNull()
+  await waitFor(() => expect(screen.queryByRole('button', { name: /^Unpin/ })).toBeNull())
 })
 
 test('everything unpinned is behind the menu button', async () => {
