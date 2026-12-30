@@ -1,0 +1,13 @@
+project_id = "memo"
+
+[auth]
+# Accounts are made by the owner. Nobody can sign up.
+enable_signup = false
+minimum_password_length = 8
+
+[auth.email]
+enable_signup = false
+
+[functions.send-reminders]
+# Called by the database, not by a signed-in person. It checks x-cron-secret itself.
+verify_jwt = false
