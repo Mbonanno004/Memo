@@ -1,0 +1,23 @@
+:root {
+  --ground: #f3f4f6;
+  --card: #ffffff;
+  --text: #191b20;
+  --text-2: #666a75;
+  --line: #e4e6eb;
+  --accent: #3b5bea;
+  --accent-strong: #2f4bd0;
+  --done: #a9adb8;
+  --overdue: #c0291f;
+  --class-blue: #3b5bea;
+  --class-blue-tint: #e3e8fd;
+  --class-teal: #0a7a72;
+  --class-teal-tint: #d9f0ed;
+  --class-orange: #b4480b;
+  --class-orange-tint: #fbe6d9;
+  --class-purple: #8b3a9b;
+  --class-purple-tint: #f3e2f6;
+  --class-gold: #86600a;
+  --class-gold-tint: #f6ebcf;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+}
