@@ -25,6 +25,8 @@ export interface AsUser {
 export interface TestDb extends AsUser {
   addUser(): Promise<string>
   as(userId: string): AsUser
+  /** Sets the clock that reminders go by. */
+  setNow(iso: string): Promise<void>
   asRole(role: 'anon' | 'service_role'): AsUser
   close(): Promise<void>
 }
@@ -51,6 +53,10 @@ export async function createTestDb(): Promise<TestDb> {
       const id = randomUUID()
       await pg.query('insert into auth.users (id) values ($1)', [id])
       return id
+    },
+    async setNow(iso) {
+      await pg.exec(`create or replace function private.memo_now() returns timestamptz language sql stable
+        set search_path = '' as $$ select '${new Date(iso).toISOString()}'::timestamptz $$`)
     },
     as: (userId) => ({ query: run('authenticated', userId) }),
     asRole: (role) => ({ query: run(role, '') }),
